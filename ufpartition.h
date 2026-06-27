@@ -24,18 +24,15 @@ private:
     };
     std::vector<ndata> data;
 
-    // identify partition roots as the only elements whose parent entry is not smaller
-    bool is_root(N a) const { return data[a].parent >= a; }
 public:
 
     // initialize with size n
-    ufpartition(size_t n = 0) : data(n)
-    {
-        for (N i = 0; i < n; i++)
-            data[i] = {i, 0};
-    };
+    ufpartition(size_t n = 0) : data(n) { reset(n); }
 
     size_t size() const { return data.size(); }
+
+    // identify partition roots as the only elements whose parent entry is not smaller
+    bool is_root(N a) const { return data[a].parent >= a; }
 
     // adds the next available number to the partition as singleton set and returns it
     N add()
@@ -43,6 +40,15 @@ public:
         const N next = data.size();
         data.push_back({next, 0});
         return next;
+    }
+
+    // reset all elements to singletons
+    void reset(size_t n)
+    {
+        data.resize(n);
+        size_t max_elem = data.size();
+        for (N i = 0; i < max_elem; i++)
+            data[i] = {i, 0};
     }
 
     // returns minimal number belonging to the same set as a

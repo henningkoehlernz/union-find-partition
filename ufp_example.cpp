@@ -24,5 +24,4 @@ int main()
             cout << ',' << e;
         cout << ']' << endl;
     }
-    ufp.add();
 }
