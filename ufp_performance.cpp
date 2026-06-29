@@ -27,22 +27,27 @@ double stop_timer()
     return diff_nano / 1.e9;
 }
 
+elem_t random_elem()
+{
+    return rand() % max_elem;
+}
+
 pair<elem_t,elem_t> random_pair()
 {
-    return make_pair(rand() % max_elem, rand() % max_elem);
+    return make_pair(random_elem(), random_elem());
 }
 
 pair<elem_t,elem_t> random_local()
 {
     static const elem_t max_dist = sqrt(max_elem);
-    elem_t a = rand() % max_elem;
+    elem_t a = random_elem();
     elem_t b = (a + (rand() % max_dist)) % max_elem;
     return make_pair(a, b);
 }
 
 pair<elem_t,elem_t> neighbors()
 {
-    elem_t a = rand() % max_elem;
+    elem_t a = random_elem();
     return make_pair(a, (a + 1) % max_elem);
 }
 
@@ -92,6 +97,40 @@ void run_experiment(ufpartition<elem_t> &ufp, pair<elem_t,elem_t> (*pair_gen)())
     for (elem_t e = 0; e < max_elem; e++)
         ufp.find(e);
     cout << "found " << max_elem << " roots in " << stop_timer() << "s" << endl;
+    ufp.reset(max_elem);
+}
+
+void run_alternating(ufpartition<elem_t> &ufp, pair<elem_t,elem_t> (*pair_gen)(), elem_t (*find_gen)())
+{
+    struct test_case
+    {
+        pair<elem_t,elem_t> merge_param;
+        elem_t find_param;
+    };
+    const size_t max_batch_size = 1e5;
+    vector<test_case> test_cases;
+    double merge_find_time = 0;
+    size_t left_to_test = merge_count;
+    while (left_to_test)
+    {
+        // generate test cases
+        size_t batch_size = min(left_to_test, max_batch_size);
+        left_to_test -= batch_size;
+        test_cases.reserve(batch_size);
+        for (size_t i = 0; i < batch_size; i++)
+            test_cases.push_back({ pair_gen(), find_gen() });
+        // time merged
+        start_timer();
+        for (size_t i = 0; i < batch_size; i++)
+        {
+           test_case tc = test_cases.back(); test_cases.pop_back();
+            ufp.merge(tc.merge_param.first, tc.merge_param.second);
+            ufp.find(tc.find_param);
+        }
+        merge_find_time += stop_timer();
+    }
+    cout << "merged and found " << merge_count << " sets in " << merge_find_time << "s" << endl;
+    ufp.reset(max_elem);
 }
 
 int main()
@@ -110,6 +149,8 @@ int main()
     run_experiment(ufp, inc_neighbors);
     cout << "--- decreasing neighbors ---" << endl;
     run_experiment(ufp, dec_neighbors);
+    cout << "--- random alternating ---" << endl;
+    run_alternating(ufp, random_pair, random_elem);
 
     // show memory consumption
     rusage usage;

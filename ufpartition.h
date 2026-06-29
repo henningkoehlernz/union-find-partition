@@ -5,7 +5,9 @@
 /**
  * tracks partition of numbers 0 .. n-1, allowing both union-find operations and iteration over partition elements;
  * N must be an integer type large enough to represent n-1;
- * implemented using path-halving but does not track rank or size - instead union keeps smallest element as root
+ * implemented using path-halving but does not track rank or size - instead union keeps smallest element as root;
+ * this leads to a worst-case amortized complexity of O(log n) for find and merge;
+ * expected amortized complexity (under uniform random distribution) is still close to O(1) though: the partition with smaller root is likely the larger one
  */
 template<typename N>
 class ufpartition
@@ -82,7 +84,7 @@ public:
 
     /**
      * returns next set element in list order, or 0 if current is the last element;
-     * iterate using current = find(x); do { ...; current = next(current); } while (current);
+     * iterate using current = find(x); do ... while (current = next(current));
      */
     N next(N current) const
     {
